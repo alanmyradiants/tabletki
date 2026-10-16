@@ -359,6 +359,23 @@
   .labcat.zar{border-color:var(--amber);color:var(--amber)}      /* зарядка — каждый день */
   .labcat.zar.on{background:var(--amber);border-color:var(--amber);color:#2a1a00}
 
+  /* ------- Расписание клуба (групповые программы) ------- */
+  .gym-row{display:flex;align-items:center;gap:14px;padding:14px 12px;border-radius:14px}
+  .gym-row+.gym-row{border-top:1px solid var(--line)}
+  .gym-row .info{flex:1;min-width:0}
+  .gym-row .nm{font-size:17px;font-weight:700;line-height:1.25}
+  .gym-row .ds{font-size:13.5px;color:var(--muted);margin-top:2px}
+  .gym-row.past .nm{text-decoration:line-through;color:var(--muted)}
+  .gym-row.live{background:#f1faf6}
+  .gym-row .time{min-width:66px;text-align:center}
+  .gym-row .time small{display:block;font-size:11px;font-weight:700;color:var(--muted)}
+  .gym-row .time.soon small{color:#3a2600}
+  .gym-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .lab-badge.rec{background:#fff4e0;color:#b45309}
+  .lab-badge.age{background:var(--card2);color:var(--muted)}
+  .lab-badge.now{background:var(--green);color:#06231b}
+  #gymSearch{font-size:16px;margin:0 4px 4px;width:calc(100% - 8px)}
+
   .tip{border-bottom:1px solid var(--line)}
   .tip:last-child{border-bottom:none}
   .tiphead{display:flex;align-items:flex-start;gap:10px;width:100%;padding:14px;
@@ -502,6 +519,13 @@
         </div>
         <span class="chev">›</span>
       </div>
+      <div class="settings-row tap" onclick="go('gym')">
+        <div>
+          <div class="t">🗓 Расписание клуба</div>
+          <div class="s">Групповые программы World Class на неделю: время, тренер, зал.</div>
+        </div>
+        <span class="chev">›</span>
+      </div>
       <div class="settings-row tap" onclick="go('tips')">
         <div>
           <div class="t">💡 Лайфхаки</div>
@@ -606,6 +630,21 @@
     <div id="fitDays" class="labcats"></div>
     <div id="fitBanner"></div>
     <div id="fitList"></div>
+    <button class="calbar" onclick="go('gym')">🗓 Расписание клуба<span class="sub">групповые занятия ›</span></button>
+  </section>
+
+  <!-- GYM: расписание групповых программ клуба -->
+  <section class="view hidden" id="v-gym">
+    <button class="backlink" onclick="go('set')">← Ещё</button>
+    <div id="gymBanner"></div>
+    <div id="gymDays" class="labcats"></div>
+    <div class="addtoggle" id="gymTime">
+      <button data-t="all">Весь день</button><button data-t="am">Утро</button>
+      <button data-t="pm">Вечер</button><button data-t="free">Без записи</button>
+    </div>
+    <input type="text" id="gymSearch" placeholder="🔎 Поиск: йога, бокс, тренер" autocapitalize="off" autocorrect="off" spellcheck="false" oninput="renderGym()">
+    <div id="gymList"></div>
+    <div class="rules"><b>запись</b> — по предварительной записи, <b>14+</b> — допуск с 14 лет, ГП — зал групповых программ.<br>Супервайзер ГП: Ли Евгения, 0 (550) 518 662</div>
   </section>
 
   <!-- FOOD -->
@@ -3048,10 +3087,117 @@ function tipDel(id){
   });
 })();
 
+/* ---------- РАСПИСАНИЕ КЛУБА ---------- */
+// Перенесено с распечатки World Class Бишкек. Новая неделя — заменить GYM_START и GYM.
+// [день 0=Пн, время, занятие, мин, зал, тренер, флаги: s = 14+, r = по записи]
+const GYM_START=new Date(2026,9,12);   // понедельник недели
+const GYM=[
+  [0,'9:00','Pilates mat',55,'ГП №1','Евгения','s'],[0,'9:00','Cycle Schwinn',45,'Cycle Studio','Илья','r'],
+  [0,'10:00','W Pump',55,'ГП №1','Нуржан','s'],[0,'11:00','МФР',55,'ГП №1','Нуржан','s'],
+  [0,'11:00','Zumba',55,'ГП №2','Клара',''],[0,'17:00','Barre',55,'ГП №1','Ульяна',''],
+  [0,'18:00','W Pump',55,'ГП №1','Маргарита','s'],[0,'19:00','Cycle',55,'Cycle Studio','Маргарита','r'],
+  [0,'19:00','Oriental',55,'ГП №1','Анастасия','s'],[0,'20:00','Total Stretch',60,'ГП №1','Маргарита','s'],
+  [1,'9:00','Здоровая спина',55,'ГП №1','Ирина','s'],[1,'10:00','Make Body',55,'ГП №1','Нуржан',''],
+  [1,'10:00','Oriental',55,'ГП №2','Асель','s'],[1,'11:00','Total Stretch',55,'ГП №1','Оксана','s'],
+  [1,'11:00','Бокс',55,'ГП №2','Дильшат','sr'],[1,'12:00','Step Aerobic',55,'ГП №1','Наргиза',''],
+  [1,'18:00','Soft Fitnes',55,'ГП №1','Маргарита',''],[1,'19:00','Make Body',55,'ГП №1','Маргарита','s'],
+  [1,'20:00','Йога 1',55,'ГП №1','Николай','s'],
+  [2,'9:00','Pilates mat',55,'ГП №1','Евгения','s'],[2,'9:00','Cycle Schwinn',45,'Cycle Studio','Илья','r'],
+  [2,'10:00','Soft Fitnes',55,'ГП №1','Первана',''],[2,'11:00','Zumba',55,'ГП №1','Клара','s'],
+  [2,'12:00','Total Stretch',55,'ГП №1','Первана','s'],[2,'17:00','Йога 1',55,'ГП №1','Первана',''],
+  [2,'18:00','W Pump',55,'ГП №1','Маргарита',''],[2,'19:00','Cycle',55,'Cycle Studio','Маргарита','r'],
+  [2,'19:00','Бокс',55,'ГП №2','Дильшат','sr'],[2,'19:00','Gravity Fly',55,'ГП №1','Первана','r'],
+  [2,'20:00','Total Stretch',55,'ГП №1','Клара','s'],
+  [3,'9:00','Mobility',55,'ГП №1','Ирина','s'],[3,'10:00','Make Body',55,'ГП №1','Нуржан',''],
+  [3,'11:00','МФР',45,'ГП №1','Оксана','s'],[3,'11:00','Бокс',55,'ГП №2','Дильшат','sr'],
+  [3,'18:00','Make Body',55,'ГП №1','Маргарита',''],[3,'19:00','Soft Fitnes',55,'ГП №1','Маргарита',''],
+  [3,'19:00','Zumba',55,'ГП №1','Клара','s'],[3,'20:00','Total Stretch',55,'ГП №1','Маргарита','s'],
+  [4,'9:00','Йога 1',55,'ГП №1','Первана','s'],[4,'9:00','Cycle',55,'Cycle Studio','Турсун','r'],
+  [4,'10:00','W Pump',55,'ГП №1','Нуржан',''],[4,'11:00','Oriental',55,'ГП №1','Асель','s'],
+  [4,'12:00','Mobility',55,'ГП №1','Первана','s'],[4,'18:00','Barre',55,'ГП №1','Ульяна','s'],
+  [4,'19:00','Zumba',55,'ГП №1','Клара','s'],[4,'19:00','Бокс',55,'ГП №2','Дильшат','sr'],
+  [4,'20:00','Йога 1',55,'ГП №1','Николай','s'],
+  [5,'9:00','Здоровая спина',55,'ГП №1','Ирина','s'],[5,'10:00','Step Aerobic',55,'ГП №1','Наргиза','s'],
+  [5,'11:00','Prosedos',55,'ГП №1','Первана','r'],[5,'12:00','Total Stretch',55,'ГП №1','Первана','s'],
+  [5,'13:00','Gravity Fly',55,'ГП №1','Первана','r'],
+  [6,'10:00','W Pump',55,'ГП №1','Назик','s'],[6,'11:00','Total Stretch',55,'ГП №1','Назик','s'],
+  [6,'12:00','Йога 2',90,'ГП №1','Николай','s'],
+];
+const GYM_DOW=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const GYM_DOW_FULL=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
+let gymDay=null, gymTime='all';
+function gymMin(t){let[h,m]=t.split(':').map(Number);return h*60+m;}
+function gymFmt(m){return Math.floor(m/60)+':'+String(m%60).padStart(2,'0');}
+function gymDate(i){let d=new Date(GYM_START);d.setDate(d.getDate()+i);return d;}
+function gymToday(){
+  let n=new Date(), d=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  let i=Math.round((d-GYM_START)/864e5);
+  return (i>=0&&i<7)?i:-1;
+}
+function gymMatch(c){
+  let m=gymMin(c[1]), q=lc(document.getElementById('gymSearch').value.trim());
+  if(gymTime==='am'&&m>=13*60)return false;
+  if(gymTime==='pm'&&m<17*60)return false;
+  if(gymTime==='free'&&c[6].includes('r'))return false;
+  if(q&&!lc(c[2]+' '+c[5]+' '+c[4]).includes(q))return false;
+  return true;
+}
+function renderGym(){
+  let ti=gymToday(), now=new Date(), nm=now.getHours()*60+now.getMinutes();
+  if(gymDay===null)gymDay=ti>=0?ti:0;
+  let hr=document.getElementById('hRight');
+  if(hr)hr.innerHTML='<div class="g">World Class</div><div class="p">'+gymDate(0).getDate()+'–'+gymDate(6).getDate()+' '
+    +['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][gymDate(6).getMonth()]+'</div>';
+
+  // баннер: ближайшее занятие
+  let all=[...GYM].sort((a,b)=>a[0]-b[0]||gymMin(a[1])-gymMin(b[1]));
+  let nx=ti>=0?all.find(c=>c[0]>ti||(c[0]===ti&&gymMin(c[1])>nm)):(now<GYM_START?all[0]:null);
+  let bn=document.getElementById('gymBanner');
+  if(nx){
+    let when=nx[0]===ti?'сегодня':GYM_DOW[nx[0]]+', '+gymDate(nx[0]).getDate();
+    let left=nx[0]===ti?gymMin(nx[1])-nm:null;
+    let lt=left!==null?' · через '+(left>=60?Math.floor(left/60)+' ч ':'')+(left%60)+' мин':'';
+    bn.innerHTML='<div class="banner"><div class="lbl">Следующее занятие</div><div class="big">'+esc(nx[1]+' · '+nx[2])
+      +'</div><div class="sub">'+esc(when+lt+' · '+nx[5]+', '+nx[4])+'</div></div>';
+  } else {
+    bn.innerHTML='<div class="banner empty"><div class="lbl">Неделя закончилась</div><div class="big">Нужно новое расписание</div></div>';
+  }
+
+  document.getElementById('gymDays').innerHTML=[0,1,2,3,4,5,6,'w'].map(i=>{
+    let lbl=i==='w'?'вся неделя':(i===ti?'сегодня':GYM_DOW[i]+' '+gymDate(i).getDate());
+    return '<button class="labcat'+(String(gymDay)===String(i)?' on':'')+'" onclick="gymDay='+(i==='w'?"'w'":i)+';renderGym()">'+lbl+'</button>';
+  }).join('');
+  document.querySelectorAll('#gymTime button').forEach(b=>b.classList.toggle('on',b.dataset.t===gymTime));
+
+  let days=gymDay==='w'?[0,1,2,3,4,5,6]:[gymDay];
+  let html=days.map(d=>{
+    let it=GYM.filter(c=>c[0]===d&&gymMatch(c)).sort((a,b)=>gymMin(a[1])-gymMin(b[1]));
+    if(gymDay==='w'&&!it.length)return '';
+    let rows=it.map(c=>{
+      let s=gymMin(c[1]), e=s+c[3], rc='gym-row', tc='time', badge='';
+      if(d===ti){
+        if(nm>=e){rc+=' past';tc+=' past';}
+        else if(nm>=s){rc+=' live';badge='<span class="lab-badge now">идёт сейчас</span>';}
+        else if(s-nm<=60)tc+=' soon';
+      }
+      let tags=badge+(c[6].includes('r')?'<span class="lab-badge rec">запись</span>':'')+(c[6].includes('s')?'<span class="lab-badge age">14+</span>':'');
+      return '<div class="'+rc+'"><div class="'+tc+'">'+c[1]+'<small>до '+gymFmt(e)+'</small></div><div class="info">'
+        +'<div class="nm">'+esc(c[2])+'</div><div class="ds">'+esc(c[5]+' · '+c[4]+' · '+c[3]+' мин')+'</div>'
+        +(tags?'<div class="gym-tags">'+tags+'</div>':'')+'</div></div>';
+    }).join('');
+    return '<div class="lab-divider">'+GYM_DOW_FULL[d]+(d===ti?' · сегодня':'')+', '+gymDate(d).getDate()+'</div>'
+      +'<div class="card">'+(rows||'<div class="empty-state" style="padding:24px 20px"><p>Под этот фильтр занятий нет</p></div>')+'</div>';
+  }).join('');
+  document.getElementById('gymList').innerHTML=html||'<div class="card"><div class="empty-state" style="padding:24px 20px"><p>Ничего не нашлось</p></div></div>';
+}
+document.getElementById('gymTime').addEventListener('click',e=>{
+  let b=e.target.closest('button'); if(!b)return; gymTime=b.dataset.t; renderGym();
+});
+
 /* ---------- НАВИГАЦИЯ ---------- */
-const TITLES={today:'Сегодня',meds:'Лекарства',fit:'Тренировки',food:'Питание',add:'Добавить',labs:'Анализы',tips:'Лайфхаки',set:'Настройки'};
-const VIEWS=['today','meds','fit','food','add','labs','tips','set'];
-const NAVOF={add:'set',labs:'set',tips:'set'};   // «Добавить», «Анализы» и «Лайфхаки» живут внутри «Ещё»
+const TITLES={today:'Сегодня',meds:'Лекарства',fit:'Тренировки',food:'Питание',add:'Добавить',labs:'Анализы',tips:'Лайфхаки',gym:'Расписание',set:'Настройки'};
+const VIEWS=['today','meds','fit','food','add','labs','tips','gym','set'];
+const NAVOF={add:'set',labs:'set',tips:'set',gym:'set'};   // «Добавить», «Анализы» и «Лайфхаки» живут внутри «Ещё»
 function go(tab){
   VIEWS.forEach(t=>{
     document.getElementById('v-'+t).classList.toggle('hidden',t!==tab);
@@ -3061,13 +3207,13 @@ function go(tab){
   document.getElementById('hTitle').textContent=TITLES[tab];
   let hr=document.getElementById('hRight'); if(hr&&tab!=='fit')hr.innerHTML='';
   if(tab==='today')renderToday(); if(tab==='meds')renderMeds(); if(tab==='food')renderFood(); if(tab==='fit')renderFit();
-  if(tab==='tips')renderTips();
+  if(tab==='tips')renderTips(); if(tab==='gym')renderGym();
   if(tab==='labs'){renderLabs();labLoad();} if(tab==='set'){updNotifState();aiStateUpd();}
   window.scrollTo(0,0);
 }
 
 /* ---------- СТАРТ ---------- */
-const APP_VER='01.10.2026 16:03 UTC';   // видно в «Ещё» — чтобы понимать, доехало ли обновление
+const APP_VER='16.10.2026 12:00 UTC';   // видно в «Ещё» — чтобы понимать, доехало ли обновление
 (function(){let e=document.getElementById('appVer'); if(e)e.textContent='Версия '+APP_VER;})();
 function setDate(){
   let d=new Date();

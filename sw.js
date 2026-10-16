@@ -1,4 +1,4 @@
-const CACHE='pills-v24';
+const CACHE='pills-v25';
 const ASSETS=['./','./index.html','./manifest.json','./icon.svg'];
 self.addEventListener('install',e=>{
   self.skipWaiting();
